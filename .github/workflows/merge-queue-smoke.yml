@@ -1,0 +1,29 @@
+name: Merge queue smoke
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+  merge_group:
+    branches: [main]
+    types: [checks_requested]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: exact-sha-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify actual checked-out SHA and synthetic data
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "sakamoto-dev-lab/merge-queue-lab"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -c 'from pathlib import Path; assert Path("pilot.txt").read_bytes() == b"MERGE_QUEUE_SYNTHETIC_OK\n"'
+          printf 'EXACT_SHA_SMOKE_PASS event=%s sha=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_SHA"
